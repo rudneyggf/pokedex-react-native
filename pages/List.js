@@ -16,7 +16,7 @@ import Footer from "../components/Footer";
 const PAGE_SIZE = 30;
 const GEN1_TOTAL = 151;
 
-export default function List() {
+export default function List({navigation}) {
   const [pokemons, setPokemons] = useState([]);
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -65,7 +65,7 @@ export default function List() {
       ) : (
         <FlatList
           data={pokemons}
-          renderItem={({ item }) => <Details_button pokemon={item} />}
+          renderItem={({ item }) => <Details_button pokemon={item} onPress={() => navigation.navigate("Details", { pokemon: item })}/>}
           keyExtractor={(item) => String(item.numero)}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
