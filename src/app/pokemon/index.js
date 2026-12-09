@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from "react";
+import { router } from "expo-router";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -8,15 +9,12 @@ import {
   StyleSheet,
   StatusBar,
 } from "react-native";
-import { listPokemonsGen1 } from "../api/services";
-import Details_button from "../components/Details_button";
-import Header from "../components/Header";
-import Footer from "../components/Footer";
+import { GEN1_TOTAL, PAGE_SIZE, listarPokemon } from "../../../api/services";
+import Footer from "../../../components/Footer";
+import Header from "../../../components/Header";
+import PokemonCard from "../../../components/PokemonCard";
 
-const PAGE_SIZE = 30;
-const GEN1_TOTAL = 151;
-
-export default function List({navigation}) {
+export default function List() {
   const [pokemons, setPokemons] = useState([]);
   const [offset, setOffset] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -24,59 +22,59 @@ export default function List({navigation}) {
   const temPrev = offset > 0;
   const temNext = offset + PAGE_SIZE < GEN1_TOTAL;
 
-  const carregarPagina = useCallback(async (novoOffset) => {
-    setLoading(true);
-    const dados = await listPokemonsGen1({
-      limit: PAGE_SIZE,
-      offset: novoOffset,
-    });
-    setPokemons(dados);
-    setOffset(novoOffset);
-    setLoading(false);
-  }, []);
-
   useEffect(() => {
-    carregarPagina(0);
-  }, [carregarPagina]);
+    const controller = new AbortController();
 
-  const handlePrev = () => {
-    if (temPrev && !loading) {
-      carregarPagina(Math.max(0, offset - PAGE_SIZE));
-    }
-  };
+    listarPokemon({ offset, signal: controller.signal })
+      .then(setPokemons)
+      .catch((erro) => {
+        if (!controller.signal.aborted) {
+          console.error("Falha ao buscar Pokémon da 1ª geração:", erro);
+          setPokemons([]);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
 
-  const handleNext = () => {
-    if (temNext && !loading) {
-      carregarPagina(offset + PAGE_SIZE);
-    }
-  };
+    return () => controller.abort();
+  }, [offset]);
+
+  function mudarPagina(novoOffset) {
+    setLoading(true);
+    setOffset(novoOffset);
+  }
 
   return (
     <View style={styles.container}>
-      <StatusBar backgroundColor="#B80724" barStyle="light-content" />
+      <StatusBar barStyle="dark-content" />
 
-      <Header/>
+      <Header title="Pokémon" subtitle="Primeira geração" />
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#DC0A2D" />
+          <ActivityIndicator size="large" color="#AC2E36" />
           <Text style={styles.loadingText}>Buscando dados na Pokédex...</Text>
         </View>
       ) : (
         <FlatList
           data={pokemons}
-          renderItem={({ item }) => <Details_button pokemon={item} onPress={() => navigation.navigate("Details", { pokemon: item })}/>}
+          renderItem={({ item }) => (
+            <PokemonCard
+              pokemon={item}
+              onPress={() => router.push({ pathname: "/pokemon/[id]", params: { id: item.numero } })}
+            />
+          )}
           keyExtractor={(item) => String(item.numero)}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
         />
       )}
 
-      
       <Footer style={styles.pagination}>
         <TouchableOpacity
           style={[styles.button, (!temPrev || loading) && styles.buttonDisabled]}
-          onPress={handlePrev}
+          onPress={() => mudarPagina(Math.max(0, offset - PAGE_SIZE))}
           disabled={!temPrev || loading}
           activeOpacity={0.8}
         >
@@ -91,7 +89,7 @@ export default function List({navigation}) {
 
         <TouchableOpacity
           style={[styles.button, (!temNext || loading) && styles.buttonDisabled]}
-          onPress={handleNext}
+          onPress={() => mudarPagina(offset + PAGE_SIZE)}
           disabled={!temNext || loading}
           activeOpacity={0.8}
         >
@@ -105,7 +103,7 @@ export default function List({navigation}) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F2F4F7",
+    backgroundColor: "#F7F5F0",
   },
   center: {
     flex: 1,
@@ -116,10 +114,13 @@ const styles = StyleSheet.create({
   loadingText: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#555555",
+    color: "#535D70",
   },
   listContent: {
-    paddingTop: 8,
+    width: "100%",
+    maxWidth: 600,
+    alignSelf: "center",
+    paddingTop: 12,
     paddingBottom: 16,
   },
   pagination: {
@@ -128,16 +129,15 @@ const styles = StyleSheet.create({
     alignItems: "center"
   },
   button: {
-    backgroundColor: "#2A75BB", 
+    backgroundColor: "#19243A",
     paddingVertical: 10,
     paddingHorizontal: 14,
     borderRadius: 10,
-    borderWidth: 1,
-    elevation: 2,
+    minHeight: 44,
+    justifyContent: "center",
   },
   buttonDisabled: {
     backgroundColor: "#6B7280",
-    borderColor: "#9CA3AF",
     opacity: 0.5,
   },
   buttonText: {
@@ -146,17 +146,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   counterScreen: {
-    backgroundColor: "#232323",
+    backgroundColor: "#F3F0EA",
     paddingVertical: 8,
     paddingHorizontal: 12,
     borderRadius: 8,
-    borderWidth: 2,
-    borderColor: "#555555",
+    borderWidth: 1,
   },
   pageInfo: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#51FB5A", 
+    color: "#19243A",
     fontVariant: ["tabular-nums"],
   },
 });
