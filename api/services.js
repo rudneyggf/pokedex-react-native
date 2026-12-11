@@ -1,43 +1,42 @@
-const baseUrl = "https://pokeapi.co/api/v2";
-const GEN1_TOTAL = 151;
+const API_URL = "https://pokeapi.co/api/v2";
+const SPRITES_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon";
 
-const listPokemonsGen1 = async ({ limit = 30, offset = 0 } = {}) => {
-  const restantes = Math.max(0, GEN1_TOTAL - offset);
-  const effectiveLimit = Math.min(limit, restantes);
+export const GEN1_TOTAL = 151;
+export const PAGE_SIZE = 30;
 
-  if (effectiveLimit === 0) {
-    return [];
+async function consultarPokemon(caminho, signal) {
+  const resposta = await fetch(`${API_URL}/pokemon${caminho}`, { signal });
+
+  if (!resposta.ok) {
+    throw new Error(`Falha na consulta à PokéAPI (HTTP ${resposta.status})`);
   }
 
-  const url = `${baseUrl}/pokemon?limit=${effectiveLimit}&offset=${offset}`;
-
-  try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Erro na requisição: ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    return data.results.map((pokemon) => {
-      const partesUrl = pokemon.url.split("/").filter(Boolean);
-      const numero = Number(partesUrl[partesUrl.length - 1]);
-      const sprite = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${numero}.png`;
-
-      return {
-        numero,
-        nome: pokemon.name,
-        sprite,
-      };
-    });
-  } catch (erro) {
-    console.error("Falha ao buscar Pokémon da 1ª geração:", erro);
-    return [];
-  }
-};
-
-const pokemonDetails = async(numero) =>{
-
+  return resposta.json();
 }
 
-export { listPokemonsGen1, pokemonDetails }; 
+export async function listarPokemon({ offset = 0, signal } = {}) {
+  const limite = Math.min(PAGE_SIZE, Math.max(0, GEN1_TOTAL - offset));
+  if (limite === 0) return [];
+
+  const { results } = await consultarPokemon(`?limit=${limite}&offset=${offset}`, signal);
+
+  return results.map(({ name, url }) => {
+    const numero = Number(url.split("/").filter(Boolean).pop());
+    return { numero, nome: name, sprite: `${SPRITES_URL}/${numero}.png` };
+  });
+}
+
+export async function buscarDetalhes(id, signal) {
+  const pokemon = await consultarPokemon(`/${id}`, signal);
+
+  return {
+    numero: pokemon.id,
+    nome: pokemon.name,
+    imagem: pokemon.sprites.other?.["official-artwork"]?.front_default || pokemon.sprites.front_default,
+    tipos: pokemon.types.map(({ type }) => type.name),
+    altura: pokemon.height / 10,
+    peso: pokemon.weight / 10,
+    habilidades: pokemon.abilities.map(({ ability }) => ability.name.replace("-", " ")),
+    stats: pokemon.stats.map(({ stat, base_stat }) => ({ nome: stat.name, valor: base_stat })),
+  };
+}

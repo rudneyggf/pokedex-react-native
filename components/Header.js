@@ -1,61 +1,38 @@
-import { StyleSheet,View,Text} from "react-native"
+import { Image, StyleSheet, Text, View } from "react-native";
 
-export default function Header(){
-    return(
-        <View style={styles.header}>
-            <View style={styles.ledsRow}>
-                <View style={styles.blueLens} />
-                <View style={[styles.smallLed, { backgroundColor: "#FF5959" }]} />
-                <View style={[styles.smallLed, { backgroundColor: "#FFCB05" }]} />
-                <View style={[styles.smallLed, { backgroundColor: "#4DAD5B" }]} />
-            </View>
-            <View>
-                <Text style={styles.title}>Pokédex (Gen1)</Text>
-            </View>
+export default function Header({ title = "Pokédex", subtitle }) {
+  return (
+    <View style={styles.header}>
+      <View style={styles.row}>
+        <Image source={require("../assets/pokedex-logo.png")} style={styles.logo} accessible={false} />
+        <View style={styles.labels}>
+          <Text style={styles.title}>{title}</Text>
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
         </View>
-    )
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
-   header: {
-     backgroundColor: "#DC0A2D",
-     paddingTop: 14,
-     paddingBottom: 14,
-     paddingHorizontal: 16,
-     borderBottomWidth: 4,
-     borderBottomColor: "#8E051C",
-     elevation: 5,
-     shadowColor: "#000",
-     shadowOffset: { width: 0, height: 3 },
-     shadowOpacity: 0.25,
-     shadowRadius: 4,
+  header: {
+    backgroundColor: "#FFFCF8",
+    borderBottomWidth: 1,
+    borderBottomColor: "#E5E1D9",
+    alignItems: "center",
   },
-  ledsRow: {
+  row: {
+    width: "100%",
+    maxWidth: 600,
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
-    marginBottom: 10,
+    gap: 10,
+    paddingHorizontal: 20,
+    minHeight: 62,
+    paddingVertical: 8,
   },
-  blueLens: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: "#28AAFD",
-    borderWidth: 3,
-    borderColor: "#FFFFFF",
-    marginRight: 4,
-  },
-    smallLed: {
-     width: 12,
-     height: 12,
-     borderRadius: 6,
-     borderWidth: 1.5,
-     borderColor: "#222222",
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "900",
-    color: "#FFFFFF",
-    letterSpacing: 0.5,
-  },
+  logo: { width: 30, height: 30 },
+  labels: { flex: 1 },
+  title: { fontSize: 19, fontWeight: "900", color: "#19243A", letterSpacing: -0.4 },
+  subtitle: { fontSize: 12, color: "#555E70", marginTop: 2 },
 });

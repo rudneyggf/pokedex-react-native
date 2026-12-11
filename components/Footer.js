@@ -1,20 +1,14 @@
-import { StyleSheet,View } from "react-native";
-
+import { StyleSheet, View } from "react-native";
 
 export default function Footer({ children, style }) {
-    return (
-        <View style={[styles.footer, style]}>
-            {children}
-        </View>
-    )
+  return (
+    <View style={styles.footer}>
+      <View style={[styles.row, style]}>{children}</View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
- footer: {
-    backgroundColor: "#DC0A2D",
-    paddingVertical: 12,
-    paddingHorizontal: 14,
-    borderTopWidth: 4,
-    borderTopColor: "#8E051C",
-  }
-})
+  footer: { backgroundColor: "#FFFCF8", borderTopWidth: 1, borderTopColor: "#E5E1D9", alignItems: "center" },
+  row: { width: "100%", maxWidth: 600, paddingVertical: 10, paddingHorizontal: 14 },
+});

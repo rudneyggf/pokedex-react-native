@@ -1,6 +1,6 @@
 import { StyleSheet, Text, Image, TouchableOpacity, View } from "react-native";
 
-export default function Details_button({ pokemon, onPress }) {
+export default function PokemonCard({ pokemon, onPress }) {
   if (!pokemon) {
     return null;
   }
@@ -39,40 +39,33 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: "#E0E0E0",
-    borderLeftWidth: 6,
-    borderLeftColor: "#DC0A2D",
-    elevation: 3,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: "#E5E1D9",
     gap: 12,
   },
   numberBadge: {
-    backgroundColor: "#F0F2F5",
+    backgroundColor: "#F3F0EA",
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#D0D5DD",
+    borderColor: "#E5E1D9",
   },
   numberText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#555555",
+    color: "#535D70",
     fontVariant: ["tabular-nums"],
   },
   spriteContainer: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#F8F9FA",
+    backgroundColor: "#F7EEE7",
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1.5,
-    borderColor: "#EFEFEF",
+    borderColor: "#EFE2D7",
   },
   sprite: {
     width: 60,
@@ -82,7 +75,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 17,
     fontWeight: "700",
-    color: "#222222",
+    color: "#19243A",
     textTransform: "capitalize", 
   }
 });

@@ -1,5 +1,5 @@
-// pages/Details.js
-import { useState, useEffect } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   ScrollView,
@@ -10,8 +10,9 @@ import {
   StyleSheet,
   StatusBar,
 } from "react-native";
-import Header from "../components/Header";
-import Footer from "../components/Footer";
+import { buscarDetalhes } from "../../../api/services";
+import Footer from "../../../components/Footer";
+import Header from "../../../components/Header";
 
 const TYPE_COLORS = {
   normal: "#A8A77A", fire: "#EE8130", water: "#6390F0", electric: "#F7D02C",
@@ -32,56 +33,43 @@ const STAT_LABELS = {
 
 const MAX_STAT = 255;
 
-async function buscarDetalhes(id) {
-  const res = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
-  if (!res.ok) throw new Error("Falha ao buscar Pokémon");
-  const d = await res.json();
-
-  return {
-    numero: d.id,
-    nome: d.name,
-    imagem:
-      d.sprites.other["official-artwork"].front_default ||
-      d.sprites.front_default,
-    tipos: d.types.map((t) => t.type.name),
-    altura: d.height / 10,
-    peso: d.weight / 10,
-    habilidades: d.abilities.map((a) => a.ability.name.replace("-", " ")),
-    stats: d.stats.map((s) => ({ nome: s.stat.name, valor: s.base_stat })),
-  };
+export default function DetailsRoute() {
+  const { id } = useLocalSearchParams();
+  return <Details key={id} id={id} />;
 }
 
-export default function Details({ route, navigation }) {
-  const { pokemon } = route.params;
-  const id = pokemon.numero ?? pokemon.id;
+function Details({ id }) {
+  const idValido = typeof id === "string" && /^[1-9]\d*$/.test(id);
 
   const [dados, setDados] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(idValido);
   const [erro, setErro] = useState(false);
 
   useEffect(() => {
-    let ativo = true;
-    setLoading(true);
-    setErro(false);
+    if (!idValido) return;
 
-    buscarDetalhes(id)
-      .then((d) => ativo && setDados(d))
-      .catch(() => ativo && setErro(true))
-      .finally(() => ativo && setLoading(false));
+    const controller = new AbortController();
 
-    return () => {
-      ativo = false;
-    };
-  }, [id]);
+    buscarDetalhes(id, controller.signal)
+      .then(setDados)
+      .catch(() => {
+        if (!controller.signal.aborted) setErro(true);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [id, idValido]);
 
   return (
     <View style={styles.container}>
-      <StatusBar backgroundColor="#B80724" barStyle="light-content" />
-      <Header />
+      <StatusBar barStyle="dark-content" />
+      <Header title="Detalhes do Pokémon" />
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#DC0A2D" />
+          <ActivityIndicator size="large" color="#AC2E36" />
           <Text style={styles.loadingText}>Buscando dados na Pokédex...</Text>
         </View>
       ) : erro || !dados ? (
@@ -168,7 +156,7 @@ export default function Details({ route, navigation }) {
       <Footer style={styles.footer}>
         <TouchableOpacity
           style={styles.button}
-          onPress={() => navigation.goBack()}
+          onPress={() => router.dismissTo("/pokemon")}
           activeOpacity={0.8}
         >
           <Text style={styles.buttonText}>◀ Voltar</Text>
@@ -179,53 +167,45 @@ export default function Details({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F2F4F7" },
+  container: { flex: 1, backgroundColor: "#F7F5F0" },
   center: { flex: 1, justifyContent: "center", alignItems: "center", gap: 12 },
-  loadingText: { fontSize: 15, fontWeight: "600", color: "#555555" },
-  content: { paddingVertical: 8, paddingBottom: 16 },
+  loadingText: { fontSize: 15, fontWeight: "600", color: "#535D70" },
+  content: { width: "100%", maxWidth: 600, alignSelf: "center", paddingTop: 12, paddingBottom: 16 },
 
-  // mesmo estilo do card da lista
   card: {
     backgroundColor: "#FFFFFF",
     marginHorizontal: 14,
     marginVertical: 6,
     padding: 14,
     borderRadius: 14,
-    borderWidth: 2,
-    borderColor: "#E0E0E0",
-    borderLeftWidth: 6,
-    borderLeftColor: "#DC0A2D",
-    elevation: 3,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: "#E5E1D9",
     gap: 10,
   },
   hero: { alignItems: "center" },
 
   numberBadge: {
     alignSelf: "flex-end",
-    backgroundColor: "#F0F2F5",
+    backgroundColor: "#F3F0EA",
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#D0D5DD",
+    borderColor: "#E5E1D9",
   },
   numberText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#555555",
+    color: "#535D70",
     fontVariant: ["tabular-nums"],
   },
   imagemContainer: {
     width: 200,
     height: 200,
     borderRadius: 100,
-    backgroundColor: "#F8F9FA",
+    backgroundColor: "#F7EEE7",
     borderWidth: 1.5,
-    borderColor: "#EFEFEF",
+    borderColor: "#EFE2D7",
     justifyContent: "center",
     alignItems: "center",
   },
@@ -233,7 +213,7 @@ const styles = StyleSheet.create({
   nome: {
     fontSize: 26,
     fontWeight: "800",
-    color: "#222222",
+    color: "#19243A",
     textTransform: "capitalize",
   },
 
@@ -262,42 +242,42 @@ const styles = StyleSheet.create({
   medidaLabel: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#9CA3AF",
+    color: "#677183",
   },
   medidaValor: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#222222",
+    color: "#19243A",
     fontVariant: ["tabular-nums"],
   },
 
   secaoTitulo: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#DC0A2D",
+    color: "#AC2E36",
   },
   chip: {
-    backgroundColor: "#F0F2F5",
+    backgroundColor: "#F3F0EA",
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "#D0D5DD",
+    borderColor: "#E5E1D9",
   },
   chipText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#555555",
+    color: "#535D70",
     textTransform: "capitalize",
   },
 
   statRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  statLabel: { width: 56, fontSize: 12, fontWeight: "800", color: "#555555" },
+  statLabel: { width: 56, fontSize: 12, fontWeight: "800", color: "#535D70" },
   statValor: {
     width: 32,
     fontSize: 13,
     fontWeight: "700",
-    color: "#222222",
+    color: "#19243A",
     fontVariant: ["tabular-nums"],
   },
   barraFundo: {
@@ -307,16 +287,16 @@ const styles = StyleSheet.create({
     backgroundColor: "#E5E7EB",
     overflow: "hidden",
   },
-  barra: { height: "100%", borderRadius: 5, backgroundColor: "#2A75BB" },
+  barra: { height: "100%", borderRadius: 5, backgroundColor: "#19243A" },
 
-  footer: { flexDirection: "row", justifyContent: "center", alignItems: "center" },
+  footer: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 12 },
   button: {
-    backgroundColor: "#2A75BB",
+    backgroundColor: "#19243A",
     paddingVertical: 10,
     paddingHorizontal: 20,
     borderRadius: 10,
-    borderWidth: 1,
-    elevation: 2,
+    minHeight: 44,
+    justifyContent: "center",
   },
   buttonText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
 });
